@@ -1,0 +1,40 @@
+# STAGE 1: The Builder
+# We use a Python-based Alpine image because we need the Python environment 
+# and 'pip' to actually run the PyInstaller compilation process.
+FROM python:3.11-alpine AS builder
+
+# Install system-level dependencies required to compile C-extensions 
+# and bundle the binary (build-base provides gcc, make, etc.).
+RUN apk update && apk add --no-cache build-base binutils
+
+# Install PyInstaller inside the builder container.
+RUN pip install pyinstaller
+
+# Set the working directory and copy your source code into the builder.
+WORKDIR /app
+COPY ./source /app
+
+# Run PyInstaller to bundle the script into a single, standalone executable.
+# The resulting binary will be located in the /app/dist/ folder.
+RUN pyinstaller --onefile main.py
+
+
+# STAGE 2: The Final Image (Runtime)
+# We switch to a plain Alpine image. It doesn't even need Python installed 
+# because the binary created in Stage 1 is self-contained.
+FROM alpine:latest AS production
+
+# Add a non-root user for better security (optional but recommended)
+# RUN adduser -D appuser
+# USER appuser
+
+# Copy ONLY the finished binary from the 'builder' stage.
+# This keeps the final image size extremely small (no source code, no compilers).
+COPY --from=builder /app/dist/main /usr/local/bin/myapp
+
+# Document that the container intends to listen on port 8080.
+EXPOSE 8080
+
+# Execute the compiled binary directly. 
+# Note: Ensure your binary has execution permissions.
+CMD ["/usr/local/bin/myapp"]

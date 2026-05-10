@@ -1,0 +1,19 @@
+# Ignore the environment variables file
+.env
+
+# Ignore version control
+.git
+.gitignore
+
+# Ignore dependencies and build artifacts
+node_modules/
+dist/
+target/
+
+
+# Ignore Docker files themselves
+Dockerfile
+.dockerignore
+run-deploy.sh
+run-dev.sh
+fly.toml
